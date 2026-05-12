@@ -1,0 +1,15 @@
+2026-05-12 13:27:07|LOGIN SUCCESS|LOW|127.0.0.1|admin logged in successfully
+2026-05-12 13:31:46|FAILED LOGIN|HIGH|127.0.0.1|cabug failed login attempt (1)
+2026-05-12 13:31:51|FAILED LOGIN|HIGH|127.0.0.1|cabug failed login attempt (2)
+2026-05-12 13:31:56|LOGIN SUCCESS|LOW|127.0.0.1|admin logged in successfully
+2026-05-12 14:00:39|GOOGLE FAILED LOGIN|HIGH|127.0.0.1|'johncabug@gmail.com' — wrong Google credentials (attempt #1)
+2026-05-12 14:00:55|IP BLOCKED|CRITICAL|127.0.0.1|Admin 'admin' blocked IP 127.0.0.1 — all future connections refused
+2026-05-12 14:03:44|BLOCKED ACCESS|CRITICAL|127.0.0.1|Blocked IP tried to access SIEM login as 'dsad'
+2026-05-12 14:03:53|BLOCKED ACCESS|CRITICAL|127.0.0.1|Blocked IP tried to access SIEM login as 'admin'
+2026-05-12 14:04:05|BLOCKED ACCESS|CRITICAL|127.0.0.1|Blocked IP tried to access SIEM login as 'admin'
+2026-05-12 14:11:30|LOGIN SUCCESS|LOW|127.0.0.1|'admin' logged in successfully
+2026-05-12 14:12:18|GOOGLE FAILED LOGIN|HIGH|127.0.0.1|'ninarober@gmail.com' wrong Google credentials
+2026-05-12 14:12:34|IP BLOCKED|CRITICAL|127.0.0.1|Admin blocked IP 127.0.0.1
+2026-05-12 14:13:01|BLOCKED ACCESS|CRITICAL|127.0.0.1|Blocked Google login from 'ninarober@gmail.com'
+2026-05-12 14:16:33|IP BLOCKED|CRITICAL|127.0.0.1|Admin blocked IP 127.0.0.1
+2026-05-12 14:16:56|IP UNBLOCKED|LOW|127.0.0.1|Admin unblocked IP 127.0.0.1

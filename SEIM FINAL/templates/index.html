@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM // DASHBOARD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon: #00ff41;
+            --neon-dim: #00c832;
+            --neon-dark: #003d0f;
+            --neon-glow: rgba(0,255,65,0.4);
+            --bg: #020c02;
+            --panel: #050f05;
+            --panel-2: #040c04;
+            --border: #0a2e0a;
+            --red: #ff2d55;
+            --red-dim: rgba(255,45,85,0.15);
+            --amber: #ffaa00;
+            --blue: #00d4ff;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:var(--bg); color:var(--neon); font-family:'Share Tech Mono',monospace; min-height:100vh; overflow-x:hidden; }
+        body::before {
+            content:''; position:fixed; inset:0;
+            background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.12) 2px,rgba(0,0,0,0.12) 4px);
+            pointer-events:none; z-index:1000;
+        }
+
+        /* TOPBAR */
+        .topbar { display:flex; align-items:center; justify-content:space-between; padding:0 24px; height:56px; background:var(--panel); border-bottom:1px solid var(--neon-dark); position:sticky; top:0; z-index:500; box-shadow:0 1px 30px rgba(0,255,65,0.06); }
+        .topbar-left { display:flex; align-items:center; gap:20px; }
+        .logo { font-family:'Orbitron',monospace; font-size:18px; font-weight:900; letter-spacing:5px; text-shadow:0 0 15px var(--neon),0 0 30px var(--neon-glow); animation:pulse-glow 3s ease-in-out infinite; }
+        .logo-sep { opacity:0.2; margin:0 4px; }
+        .topbar-version { font-size:9px; letter-spacing:3px; color:var(--neon-dim); opacity:0.4; }
+        .topbar-right { display:flex; align-items:center; gap:14px; }
+        .sys-status { display:flex; align-items:center; gap:6px; font-size:9px; letter-spacing:2px; color:var(--neon-dim); opacity:0.6; }
+        .dot { width:6px; height:6px; border-radius:50%; background:var(--neon); box-shadow:0 0 6px var(--neon); animation:blink 1.4s step-end infinite; }
+        .dot.red   { background:var(--red);   box-shadow:0 0 6px var(--red);   animation:blink .8s step-end infinite; }
+        .dot.amber { background:var(--amber); box-shadow:0 0 6px var(--amber); animation:none; }
+        #topbar-clock { font-size:11px; letter-spacing:2px; color:var(--neon-dim); opacity:0.5; }
+        .btn-topbar { font-family:'Orbitron',monospace; font-size:9px; letter-spacing:2px; padding:6px 14px; background:transparent; border:1px solid var(--neon-dark); color:var(--neon-dim); cursor:pointer; transition:all 0.2s; text-decoration:none; display:inline-block; }
+        .btn-topbar:hover { background:rgba(0,255,65,0.08); border-color:var(--neon); color:var(--neon); }
+        .btn-logout { font-family:'Orbitron',monospace; font-size:9px; letter-spacing:3px; padding:7px 16px; background:transparent; border:1px solid rgba(255,45,85,0.4); color:var(--red); cursor:pointer; transition:all 0.2s; text-decoration:none; display:inline-block; }
+        .btn-logout:hover { background:var(--red); color:#000; box-shadow:0 0 15px rgba(255,45,85,0.4); }
+
+        /* STATS */
+        .stats-row { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--border); border-bottom:1px solid var(--neon-dark); }
+        .stat-card { background:var(--panel); padding:14px 20px; position:relative; overflow:hidden; }
+        .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--neon),transparent); opacity:0.3; }
+        .stat-card.critical::after { background:linear-gradient(90deg,transparent,var(--red),transparent); }
+        .stat-card.warning::after  { background:linear-gradient(90deg,transparent,var(--amber),transparent); }
+        .stat-card.info::after     { background:linear-gradient(90deg,transparent,var(--blue),transparent); }
+        .stat-card.blk::after      { background:linear-gradient(90deg,transparent,#ff6b6b,transparent); }
+        .stat-label { font-size:8px; letter-spacing:3px; color:var(--neon-dim); opacity:0.5; margin-bottom:4px; }
+        .stat-value { font-family:'Orbitron',monospace; font-size:24px; font-weight:700; line-height:1; }
+        .stat-card.critical .stat-value { color:var(--red);   text-shadow:0 0 15px rgba(255,45,85,0.5); }
+        .stat-card.warning  .stat-value { color:var(--amber); text-shadow:0 0 15px rgba(255,170,0,0.5); }
+        .stat-card.info     .stat-value { color:var(--blue);  text-shadow:0 0 15px rgba(0,212,255,0.5); }
+        .stat-card.blk      .stat-value { color:#ff6b6b;      text-shadow:0 0 15px rgba(255,107,107,0.5); }
+        .stat-sub { font-size:8px; letter-spacing:1px; opacity:0.35; margin-top:3px; }
+
+        /* LAYOUT */
+        .main { display:grid; grid-template-columns:1fr 380px; gap:0; height:calc(100vh - 56px - 72px - 38px); min-height:0; }
+        .pane { display:flex; flex-direction:column; overflow:hidden; }
+        .pane-header { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; background:var(--panel); border-bottom:1px solid var(--neon-dark); flex-shrink:0; }
+        .pane-title { display:flex; align-items:center; gap:10px; font-family:'Orbitron',monospace; font-size:10px; font-weight:700; letter-spacing:4px; color:var(--neon); }
+        .pane-badge { font-size:9px; letter-spacing:2px; padding:3px 8px; border:1px solid currentColor; }
+        .pane-badge.green { color:var(--neon); border-color:var(--neon-dark); }
+        .pane-badge.red   { color:var(--red);  border-color:rgba(255,45,85,0.3); }
+        .pane-body { flex:1; overflow-y:auto; }
+        .pane-body::-webkit-scrollbar { width:4px; }
+        .pane-body::-webkit-scrollbar-track { background:transparent; }
+        .pane-body::-webkit-scrollbar-thumb { background:var(--neon-dark); }
+        .logs-pane { border-right:1px solid var(--neon-dark); }
+
+        /* LOG COLS */
+        .log-cols { display:grid; grid-template-columns:155px 145px 70px 115px 1fr; padding:7px 20px; background:#030a03; border-bottom:1px solid var(--border); font-size:8px; letter-spacing:2px; color:var(--neon-dim); opacity:0.4; position:sticky; top:0; z-index:10; }
+
+        /* LOG ROWS */
+        .log-row { display:grid; grid-template-columns:155px 145px 70px 115px 1fr; padding:9px 20px; border-bottom:1px solid rgba(10,46,10,0.5); font-size:11px; letter-spacing:0.5px; transition:background 0.15s; animation:row-in 0.3s ease forwards; opacity:0; cursor:pointer; position:relative; }
+        .log-row:hover { background:rgba(0,255,65,0.05); }
+        .log-row:hover::after { content:'▸ INSPECT'; position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:8px; letter-spacing:2px; color:var(--neon-dim); opacity:0.5; }
+        .log-row .timestamp { color:rgba(0,255,65,0.4); font-size:10px; }
+        .log-row .event     { color:var(--neon); }
+        .log-row .src       { color:rgba(0,255,65,0.5); font-size:10px; }
+        .log-row .desc      { color:rgba(0,255,65,0.55); font-size:10px; }
+        .sev { font-size:9px; letter-spacing:1px; font-weight:700; padding:2px 6px; display:inline-block; }
+        .sev-LOW      { color:var(--neon);  background:rgba(0,255,65,0.08); }
+        .sev-HIGH     { color:var(--amber); background:rgba(255,170,0,0.1); }
+        .sev-CRITICAL { color:var(--red);   background:rgba(255,45,85,0.1); animation:alert-pulse 1s ease-in-out infinite; }
+        .sev-MEDIUM   { color:var(--blue);  background:rgba(0,212,255,0.08); }
+
+        /* ALERT CARDS */
+        .alerts-pane { background:var(--panel-2); }
+        .alert-card {
+            padding:13px 18px; border-bottom:1px solid rgba(255,45,85,0.1);
+            background:var(--red-dim); animation:row-in 0.3s ease forwards; opacity:0;
+            position:relative; overflow:hidden; cursor:pointer;
+            transition:background 0.15s, opacity 0.4s, max-height 0.45s ease, padding 0.45s ease, border-width 0.45s ease;
+            max-height:300px;
+        }
+        .alert-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--red); box-shadow:0 0 8px var(--red); }
+        .alert-card:hover { background:rgba(255,45,85,0.16); }
+        .alert-card.removing { opacity:0; max-height:0; padding-top:0; padding-bottom:0; border-bottom-width:0; pointer-events:none; }
+        .click-hint { font-size:8px; letter-spacing:2px; color:rgba(255,45,85,0.4); margin-top:5px; }
+        .alert-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:5px; }
+        .alert-event { font-family:'Orbitron',monospace; font-size:10px; font-weight:700; letter-spacing:2px; color:var(--red); display:flex; align-items:center; gap:8px; }
+        .alert-sev { font-size:8px; letter-spacing:2px; padding:2px 7px; border:1px solid var(--red); color:var(--red); opacity:0.7; }
+        .alert-ts   { font-size:9px; letter-spacing:1px; color:rgba(255,45,85,0.4); }
+        .alert-desc { font-size:10px; letter-spacing:0.5px; color:rgba(255,45,85,0.6); line-height:1.5; }
+        .alert-source { font-size:9px; letter-spacing:1px; color:rgba(255,45,85,0.35); margin-top:3px; }
+        .no-alerts { padding:40px 20px; text-align:center; font-size:10px; letter-spacing:2px; color:rgba(0,255,65,0.2); }
+        .no-alerts .icon { font-size:28px; display:block; margin-bottom:10px; opacity:0.3; }
+
+        /* BLOCKED IPs BAR */
+        .blocked-bar { border-top:1px solid var(--neon-dark); padding:8px 20px; background:var(--panel); display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:38px; }
+        .bl-label { font-size:8px; letter-spacing:3px; color:var(--neon-dim); opacity:0.4; flex-shrink:0; }
+        .blocked-ip-chip { display:inline-flex; align-items:center; gap:7px; font-size:10px; letter-spacing:1px; color:var(--red); background:rgba(255,45,85,0.1); border:1px solid rgba(255,45,85,0.3); padding:3px 10px; }
+        .chip-unblock { background:transparent; border:none; color:rgba(255,45,85,0.5); cursor:pointer; font-size:10px; padding:0; line-height:1; transition:color 0.2s; }
+        .chip-unblock:hover { color:var(--red); }
+
+        /* MODAL */
+        .modal-overlay { display:none; position:fixed; inset:0; background:rgba(2,12,2,0.92); z-index:2000; align-items:center; justify-content:center; backdrop-filter:blur(2px); }
+        .modal-overlay.active { display:flex; }
+        .modal { background:var(--panel); border:1px solid var(--neon-dark); width:580px; max-width:95vw; max-height:88vh; overflow-y:auto; position:relative; animation:modal-in 0.2s ease; }
+        .modal.alert-modal { border-color:rgba(255,45,85,0.4); }
+        .modal::before,.modal::after { content:''; position:absolute; width:12px; height:12px; border-color:var(--neon); border-style:solid; }
+        .modal.alert-modal::before,.modal.alert-modal::after { border-color:var(--red); }
+        .modal::before { top:-1px; left:-1px; border-width:2px 0 0 2px; }
+        .modal::after  { bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
+        .modal-header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--neon-dark); }
+        .modal.alert-modal .modal-header { border-color:rgba(255,45,85,0.2); }
+        .modal-title { font-family:'Orbitron',monospace; font-size:11px; font-weight:700; letter-spacing:4px; }
+        .modal.alert-modal .modal-title { color:var(--red); }
+        .modal-close { background:transparent; border:1px solid var(--neon-dark); color:var(--neon-dim); font-family:'Share Tech Mono',monospace; font-size:12px; padding:4px 10px; cursor:pointer; letter-spacing:2px; transition:all 0.2s; }
+        .modal.alert-modal .modal-close { border-color:rgba(255,45,85,0.3); color:var(--red); }
+        .modal-close:hover { background:rgba(0,255,65,0.1); }
+        .modal.alert-modal .modal-close:hover { background:rgba(255,45,85,0.1); }
+        .modal-body { padding:22px 20px; }
+        .analysis-section { margin-bottom:16px; padding:14px; border:1px solid var(--border); background:rgba(0,255,65,0.02); }
+        .analysis-section.danger  { border-color:rgba(255,45,85,0.2);  background:rgba(255,45,85,0.03); }
+        .analysis-section.warning { border-color:rgba(255,170,0,0.2);  background:rgba(255,170,0,0.03); }
+        .section-title { font-size:9px; letter-spacing:3px; color:var(--neon-dim); opacity:0.5; margin-bottom:10px; padding-bottom:7px; border-bottom:1px solid var(--border); }
+        .analysis-section.danger  .section-title { color:var(--red);   opacity:1; }
+        .analysis-section.warning .section-title { color:var(--amber); opacity:1; }
+        .info-row { display:flex; gap:12px; margin-bottom:7px; font-size:11px; align-items:flex-start; }
+        .info-key { color:var(--neon-dim); opacity:0.5; letter-spacing:1px; min-width:140px; font-size:9px; padding-top:1px; }
+        .info-val { color:var(--neon); letter-spacing:0.5px; word-break:break-all; line-height:1.5; }
+        .info-val.red   { color:var(--red); }
+        .info-val.amber { color:var(--amber); }
+        .threat-assessment { padding:13px 15px; border:1px solid rgba(255,45,85,0.3); background:rgba(255,45,85,0.05); margin-bottom:16px; font-size:11px; line-height:1.7; color:rgba(255,45,85,0.8); }
+        .threat-assessment strong { color:var(--red); }
+        .modal-actions { display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; }
+        .btn-block { font-family:'Orbitron',monospace; font-size:10px; font-weight:700; letter-spacing:3px; padding:10px 20px; background:transparent; border:1px solid var(--red); color:var(--red); cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+        .btn-block::before { content:''; position:absolute; inset:0; background:var(--red); transform:translateX(-100%); transition:transform 0.25s; z-index:-1; }
+        .btn-block:hover { color:#000; }
+        .btn-block:hover::before { transform:translateX(0); }
+        .btn-block:disabled { opacity:0.4; cursor:not-allowed; }
+        .btn-block:disabled::before { display:none; }
+        .btn-dismiss { font-family:'Orbitron',monospace; font-size:10px; letter-spacing:3px; padding:10px 20px; background:transparent; border:1px solid var(--neon-dark); color:var(--neon-dim); cursor:pointer; transition:all 0.2s; }
+        .btn-dismiss:hover { background:rgba(0,255,65,0.07); }
+        .blocked-confirm { margin-top:14px; padding:12px 14px; border:1px solid rgba(255,45,85,0.4); background:rgba(255,45,85,0.07); display:none; font-size:11px; line-height:1.6; color:var(--red); }
+        .blocked-confirm strong { display:block; font-family:'Orbitron',monospace; font-size:10px; letter-spacing:2px; margin-bottom:5px; }
+
+        /* TOAST */
+        .toast { position:fixed; bottom:24px; right:24px; padding:12px 20px; background:var(--panel); border:1px solid var(--red); color:var(--red); font-size:10px; letter-spacing:2px; z-index:3000; animation:toast-in 0.3s ease; display:none; max-width:340px; }
+        .toast.green { border-color:var(--neon); color:var(--neon); }
+
+        /* ANIMATIONS */
+        @keyframes pulse-glow { 0%,100%{text-shadow:0 0 15px var(--neon),0 0 30px var(--neon-glow);}50%{text-shadow:0 0 25px var(--neon),0 0 50px var(--neon-glow),0 0 70px rgba(0,255,65,0.15);} }
+        @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+        @keyframes alert-pulse { 0%,100%{opacity:1}50%{opacity:0.5} }
+        @keyframes row-in { from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)} }
+        @keyframes modal-in { from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:scale(1)} }
+        @keyframes toast-in { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)} }
+        .log-row:nth-child(1){animation-delay:.02s}.log-row:nth-child(2){animation-delay:.04s}
+        .log-row:nth-child(3){animation-delay:.06s}.log-row:nth-child(4){animation-delay:.08s}
+        .log-row:nth-child(5){animation-delay:.10s}.log-row:nth-child(6){animation-delay:.12s}
+        .log-row:nth-child(7){animation-delay:.14s}.log-row:nth-child(8){animation-delay:.16s}
+        .log-row:nth-child(9){animation-delay:.18s}.log-row:nth-child(10){animation-delay:.20s}
+        .alert-card:nth-child(1){animation-delay:.05s}.alert-card:nth-child(2){animation-delay:.15s}.alert-card:nth-child(3){animation-delay:.25s}
+    </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div class="topbar-left">
+        <div class="logo">SIEM<span class="logo-sep">//</span>OS</div>
+        <div class="topbar-version">THREAT DETECTION v2.4.1</div>
+    </div>
+    <div class="topbar-right">
+        <div class="sys-status"><span class="dot"></span>ALL SYSTEMS RUNNING</div>
+        <div class="sys-status" id="threat-indicator">
+            <span class="dot amber"></span>
+            {% if alerts %}THREATS DETECTED{% else %}NO ACTIVE THREATS{% endif %}
+        </div>
+        <div id="topbar-clock"></div>
+        <a href="/google" target="_blank" class="btn-topbar">🔗 GOOGLE PORTAL</a>
+        <a href="/logout" class="btn-logout">⏻ SIGN OUT</a>
+    </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-label">TOTAL EVENTS LOGGED</div>
+        <div class="stat-value" id="total-events">{{ logs|length }}</div>
+        <div class="stat-sub">LAST 30 ENTRIES</div>
+    </div>
+    <div class="stat-card critical">
+        <div class="stat-label">ACTIVE SECURITY ALERTS</div>
+        <div class="stat-value" id="active-alerts">{{ alerts|length }}</div>
+        <div class="stat-sub">NEED YOUR ATTENTION</div>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-label">HIGH RISK EVENTS</div>
+        <div class="stat-value" id="high-severity">{{ logs|selectattr('severity','equalto','HIGH')|list|length }}</div>
+        <div class="stat-sub">SUSPICIOUS ACTIVITY</div>
+    </div>
+    <div class="stat-card info">
+        <div class="stat-label">SAFE / CLEAN EVENTS</div>
+        <div class="stat-value" id="clean-events">{{ logs|selectattr('severity','equalto','LOW')|list|length }}</div>
+        <div class="stat-sub">LOW RISK</div>
+    </div>
+    <div class="stat-card blk">
+        <div class="stat-label">BLOCKED IP ADDRESSES</div>
+        <div class="stat-value" id="blocked-count">0</div>
+        <div class="stat-sub">PERMANENTLY DENIED</div>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <!-- EVENT LOG -->
+    <div class="pane logs-pane">
+        <div class="pane-header">
+            <div class="pane-title"><span class="icon">◈</span> LIVE EVENT LOG STREAM</div>
+            <span class="pane-badge green" id="records-count">{{ logs|length }} RECORDS — CLICK TO INSPECT</span>
+        </div>
+        <div class="log-cols">
+            <span>DATE &amp; TIME</span><span>EVENT TYPE</span><span>RISK LEVEL</span><span>SOURCE IP</span><span>WHAT HAPPENED</span>
+        </div>
+        <div class="pane-body" id="logs">
+            {% for log in logs|reverse %}
+            <div class="log-row" onclick="openLogModal(this)"
+                 data-timestamp="{{ log.timestamp }}" data-event="{{ log.event }}"
+                 data-severity="{{ log.severity }}" data-source="{{ log.source }}"
+                 data-description="{{ log.description }}">
+                <span class="timestamp">{{ log.timestamp }}</span>
+                <span class="event">{{ log.event }}</span>
+                <span><span class="sev sev-{{ log.severity }}">{{ log.severity }}</span></span>
+                <span class="src">{{ log.source }}</span>
+                <span class="desc">{{ log.description }}</span>
+            </div>
+            {% else %}
+            <div class="no-alerts"><span class="icon">✓</span>NO LOGS YET</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="pane alerts-pane">
+        <div class="pane-header">
+            <div class="pane-title" style="color:var(--red);"><span class="icon">⚠</span> THREAT ALERTS</div>
+            <span class="pane-badge red" id="alerts-count">{% if alerts %}{{ alerts|length }} ACTIVE{% else %}ALL CLEAR{% endif %}</span>
+        </div>
+        <div class="pane-body" id="alerts">
+            {% if alerts %}
+                {% for alert in alerts|reverse %}
+                <div class="alert-card" onclick="openAlertModal(this)"
+                     data-timestamp="{{ alert.timestamp }}" data-event="{{ alert.event }}"
+                     data-severity="{{ alert.severity }}" data-source="{{ alert.source }}"
+                     data-description="{{ alert.description }}">
+                    <div class="alert-top">
+                        <div class="alert-event"><span>🚨</span> {{ alert.event }}</div>
+                        <span class="alert-sev">{{ alert.severity }}</span>
+                    </div>
+                    <div class="alert-ts">{{ alert.timestamp }}</div>
+                    <div class="alert-desc">{{ alert.description }}</div>
+                    <div class="alert-source">SOURCE IP: {{ alert.source }}</div>
+                    <div class="click-hint">▸ CLICK TO VIEW DETAILS &amp; BLOCK</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-alerts"><span class="icon">✓</span>NO THREATS DETECTED<br>ALL SYSTEMS SECURE</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- BLOCKED IPs BAR -->
+<div class="blocked-bar">
+    <span class="bl-label">BLOCKED IPs:</span>
+    <div id="blocked-chips" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+    <span id="no-blocked-label" style="font-size:9px;letter-spacing:2px;color:rgba(0,255,65,0.15);">NONE</span>
+</div>
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="log-modal-overlay" onclick="closeModal('log-modal-overlay')">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div class="modal-title">◈ EVENT INSPECTION REPORT</div>
+            <button class="modal-close" onclick="closeModal('log-modal-overlay')">✕ CLOSE</button>
+        </div>
+        <div class="modal-body">
+            <div class="analysis-section" id="log-detail-section">
+                <div class="section-title">EVENT DETAILS — WHAT WAS RECORDED</div>
+                <div class="info-row"><span class="info-key">DATE &amp; TIME</span><span class="info-val" id="m-log-ts"></span></div>
+                <div class="info-row"><span class="info-key">EVENT TYPE</span><span class="info-val" id="m-log-event"></span></div>
+                <div class="info-row"><span class="info-key">RISK LEVEL</span><span class="info-val" id="m-log-sev"></span></div>
+                <div class="info-row"><span class="info-key">SOURCE IP ADDRESS</span><span class="info-val" id="m-log-src"></span></div>
+                <div class="info-row"><span class="info-key">FULL DESCRIPTION</span><span class="info-val" id="m-log-desc"></span></div>
+            </div>
+            <div class="analysis-section" id="log-analysis-section">
+                <div class="section-title" id="log-analysis-title">SECURITY ANALYSIS</div>
+                <div id="log-analysis-text" style="font-size:11px;line-height:1.8;letter-spacing:0.5px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ALERT MODAL -->
+<div class="modal-overlay" id="alert-modal-overlay" onclick="closeModal('alert-modal-overlay')">
+    <div class="modal alert-modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <div class="modal-title">🚨 THREAT INVESTIGATION PANEL</div>
+            <button class="modal-close" onclick="closeModal('alert-modal-overlay')">✕ CLOSE</button>
+        </div>
+        <div class="modal-body">
+            <div class="analysis-section danger">
+                <div class="section-title">THREAT INFORMATION</div>
+                <div class="info-row"><span class="info-key">DATE &amp; TIME DETECTED</span><span class="info-val red" id="m-alert-ts"></span></div>
+                <div class="info-row"><span class="info-key">THREAT TYPE</span><span class="info-val red" id="m-alert-event"></span></div>
+                <div class="info-row"><span class="info-key">DANGER LEVEL</span><span class="info-val red" id="m-alert-sev"></span></div>
+                <div class="info-row"><span class="info-key">ATTACKER IP ADDRESS</span><span class="info-val red" id="m-alert-src"></span></div>
+                <div class="info-row"><span class="info-key">WHAT HAPPENED</span><span class="info-val red" id="m-alert-desc"></span></div>
+            </div>
+            <div class="threat-assessment" id="threat-text"></div>
+            <div class="analysis-section warning">
+                <div class="section-title">RECOMMENDED ACTIONS</div>
+                <div id="threat-recs" style="font-size:11px;line-height:1.8;letter-spacing:0.5px;color:rgba(255,170,0,0.7);"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-block" id="btn-block-ip" onclick="blockIPAndRemove()">🚫 BLOCK &amp; REMOVE THREAT</button>
+                <button class="btn-dismiss" onclick="closeModal('alert-modal-overlay')">DISMISS</button>
+            </div>
+            <div class="blocked-confirm" id="blocked-confirm">
+                <strong>⛔ IP BLOCKED &amp; THREAT REMOVED</strong>
+                <span id="blocked-confirm-msg"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let currentAlertIP   = null;
+let currentAlertCard = null;
+
+// ── CLOCK ──
+function updateClock(){
+    document.getElementById('topbar-clock').textContent =
+        new Date().toISOString().replace('T',' ').substring(0,19)+' UTC';
+}
+setInterval(updateClock,1000); updateClock();
+
+// ── TOAST ──
+function showToast(msg, type='red'){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.className='toast'+(type==='green'?' green':'');
+    t.style.display='block';
+    setTimeout(()=>{t.style.display='none';},4000);
+}
+
+// ── MODAL ──
+function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal-overlay.active').forEach(m=>m.classList.remove('active')); });
+
+// ── SEV LABELS ──
+function sevLabel(s){
+    return ({LOW:{t:'LOW — Normal activity, no action required',c:'var(--neon)'},MEDIUM:{t:'MEDIUM — Unusual but not immediately dangerous',c:'var(--blue)'},HIGH:{t:'HIGH — Suspicious activity, investigate now',c:'var(--amber)'},CRITICAL:{t:'CRITICAL — Active attack detected!',c:'var(--red)'}})[s]||{t:s,c:'var(--neon)'};
+}
+
+// ── EVENT ANALYSIS ──
+function getAnalysis(evt, sev, src, desc){
+    const m={
+        'LOGIN SUCCESS':        {cls:'',      title:'ANALYSIS — NORMAL SUCCESSFUL LOGIN',
+            text:`✅ A user from IP <strong>${src}</strong> logged in with correct credentials.<br><br>This is a <strong>normal event</strong>. Kept for audit purposes. No action required.`},
+        'FAILED LOGIN':         {cls:'warning',title:'ANALYSIS — FAILED LOGIN ATTEMPT',
+            text:`⚠️ IP <strong>${src}</strong> tried to log in with wrong credentials.<br><br><em>${desc}</em><br><br><strong>Possible reasons:</strong><br>• Forgot password<br>• Someone guessing credentials<br>• Early stage brute-force<br><br><strong>Recommendation:</strong> Watch this IP. Block if it continues.`},
+        'ATTACK':               {cls:'danger', title:'🚨 ANALYSIS — ACTIVE BRUTE-FORCE ATTACK ON SIEM',
+            text:`🚨 <strong>CRITICAL!</strong> IP <strong>${src}</strong> has failed login multiple times rapidly.<br><br>A <strong>brute-force attack</strong> uses automated tools to guess thousands of passwords per minute.<br><br><strong>⚡ Block this IP immediately</strong> using the Threat Alerts panel.`},
+        'GOOGLE FAILED LOGIN':  {cls:'warning',title:'ANALYSIS — FAILED GOOGLE PORTAL LOGIN',
+            text:`⚠️ IP <strong>${src}</strong> tried to sign into the <strong>Google portal</strong> with wrong credentials.<br><br><em>${desc}</em><br><br>Could be a probe or phishing test. Monitor for more attempts.`},
+        'GOOGLE BRUTE-FORCE':   {cls:'danger', title:'🚨 ANALYSIS — BRUTE-FORCE ATTACK ON GOOGLE PORTAL',
+            text:`🚨 IP <strong>${src}</strong> is repeatedly attacking the <strong>Google login portal</strong>.<br><br><em>${desc}</em><br><br>Block this IP immediately.`},
+        'GOOGLE LOGIN SUCCESS': {cls:'',       title:'ANALYSIS — GOOGLE PORTAL LOGIN SUCCESS',
+            text:`✅ IP <strong>${src}</strong> successfully signed in via the Google portal.<br><br><em>${desc}</em><br><br>No action required.`},
+        'BLOCKED ACCESS':       {cls:'danger', title:'⛔ ANALYSIS — BLOCKED IP ATTEMPTED ACCESS',
+            text:`⛔ IP <strong>${src}</strong> tried to access the system but was <strong>automatically rejected</strong> — it is on the block list.<br><br>The block is working correctly. No further action needed.`},
+        'IP BLOCKED':           {cls:'',       title:'ANALYSIS — ADMIN ACTION: IP BLOCKED',
+            text:`🔒 Admin blocked IP <strong>${src}</strong>.<br><br><em>${desc}</em>`},
+    };
+    return m[evt]||{cls:'',title:'ANALYSIS — EVENT INFORMATION',text:`Event from IP <strong>${src}</strong>.<br><br>Description: <em>${desc}</em><br><br>Severity: <strong>${sev}</strong>.`};
+}
+
+// ── THREAT TEXTS ──
+function getThreatAssessment(evt, src, desc){
+    if(evt==='ATTACK'||evt==='GOOGLE BRUTE-FORCE')
+        return `<strong>⚡ ACTIVE BRUTE-FORCE ATTACK IN PROGRESS</strong><br><br>IP <strong>${src}</strong> is systematically trying to crack login credentials. This is a deliberate automated attack — every second increases the risk.<br><br><strong>Danger Level: CRITICAL — Block immediately.</strong>`;
+    if(evt==='FAILED LOGIN'||evt==='GOOGLE FAILED LOGIN')
+        return `<strong>⚠️ UNAUTHORIZED ACCESS ATTEMPT</strong><br><br>IP <strong>${src}</strong> attempted access with incorrect credentials. ${desc}<br><br><strong>Status: Access was denied. Monitor for further attempts.</strong>`;
+    return `Event from IP <strong>${src}</strong>. ${desc}`;
+}
+
+function getThreatRecs(evt){
+    if(evt==='ATTACK'||evt==='GOOGLE BRUTE-FORCE')
+        return `1. 🚫 <strong>Block the attacker's IP immediately</strong> — use the button below<br>2. 🔍 Check if any login from this IP succeeded<br>3. 🔒 Enable account lockout after 3 failed attempts<br>4. 🔑 Consider multi-factor authentication (MFA)<br>5. 📋 Document this incident`;
+    if(evt==='FAILED LOGIN'||evt==='GOOGLE FAILED LOGIN')
+        return `1. 👀 Monitor this IP for more failed attempts<br>2. 🚫 Block the IP if pattern continues<br>3. 📧 Notify the account owner if it was their username`;
+    return `1. 🔍 Review the event details<br>2. 📋 Document findings<br>3. 🚫 Block the IP if it is a threat`;
+}
+
+// ── OPEN LOG MODAL ──
+function openLogModal(row){
+    const {timestamp:ts,event:evt,severity:sev,source:src,description:desc}=row.dataset;
+    document.getElementById('m-log-ts').textContent   =ts;
+    document.getElementById('m-log-event').textContent=evt;
+    document.getElementById('m-log-src').textContent  =src;
+    document.getElementById('m-log-desc').textContent =desc;
+    const si=sevLabel(sev);
+    const sevEl=document.getElementById('m-log-sev');
+    sevEl.textContent=si.t; sevEl.style.color=si.c;
+    const a=getAnalysis(evt,sev,src,desc);
+    document.getElementById('log-detail-section').className   ='analysis-section '+a.cls;
+    document.getElementById('log-analysis-section').className ='analysis-section '+a.cls;
+    document.getElementById('log-analysis-title').textContent =a.title;
+    document.getElementById('log-analysis-text').innerHTML    =a.text;
+    document.getElementById('log-modal-overlay').classList.add('active');
+}
+
+// ── OPEN ALERT MODAL ──
+function openAlertModal(card){
+    currentAlertIP  =card.dataset.source;
+    currentAlertCard=card;
+    const {timestamp:ts,event:evt,severity:sev,source:src,description:desc}=card.dataset;
+    document.getElementById('m-alert-ts').textContent   =ts;
+    document.getElementById('m-alert-event').textContent=evt;
+    document.getElementById('m-alert-src').textContent  =src;
+    document.getElementById('m-alert-desc').textContent =desc;
+    document.getElementById('m-alert-sev').textContent  =sev+' — '+sevLabel(sev).t;
+    document.getElementById('threat-text').innerHTML    =getThreatAssessment(evt,src,desc);
+    document.getElementById('threat-recs').innerHTML    =getThreatRecs(evt);
+    const btn=document.getElementById('btn-block-ip');
+    btn.textContent='🚫 BLOCK & REMOVE THREAT'; btn.disabled=false;
+    document.getElementById('blocked-confirm').style.display='none';
+    document.getElementById('alert-modal-overlay').classList.add('active');
+}
+
+// ── BLOCK IP — AUTO-REMOVE CARD ──
+function blockIPAndRemove(){
+    if(!currentAlertIP) return;
+    const btn=document.getElementById('btn-block-ip');
+    btn.textContent='BLOCKING...'; btn.disabled=true;
+
+    fetch('/block_ip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip:currentAlertIP})})
+    .then(r=>r.json())
+    .then(data=>{
+        if(data.success){
+            btn.textContent='✓ BLOCKED';
+            // Show confirmation
+            const conf=document.getElementById('blocked-confirm');
+            document.getElementById('blocked-confirm-msg').textContent=
+                `IP ${currentAlertIP} is permanently blocked. All connections from this address will be refused. The threat has been removed from the panel.`;
+            conf.style.display='block';
+            // Remove ALL alert cards with this IP instantly
+            removeAlertCards(currentAlertIP);
+            loadBlockedIPs();
+            showToast(`⛔ IP ${currentAlertIP} BLOCKED & REMOVED`,'red');
+            // Auto-close modal
+            setTimeout(()=>closeModal('alert-modal-overlay'),1800);
+        } else {
+            btn.textContent='🚫 BLOCK & REMOVE THREAT'; btn.disabled=false;
+            showToast('⚠ '+(data.message||'Block failed'),'red');
+        }
+    })
+    .catch(()=>{
+        // Fallback — remove locally anyway
+        removeAlertCards(currentAlertIP);
+        btn.textContent='✓ BLOCKED LOCALLY';
+        showToast(`⛔ IP ${currentAlertIP} BLOCKED (APPLY FIREWALL RULE MANUALLY)`,'red');
+        setTimeout(()=>closeModal('alert-modal-overlay'),1800);
+    });
+}
+
+// ── REMOVE ALERT CARDS ──
+function removeAlertCards(ip){
+    document.querySelectorAll('.alert-card').forEach(card=>{
+        if(card.dataset.source===ip){
+            card.classList.add('removing');
+            setTimeout(()=>{ card.remove(); syncAlertCount(); },460);
+        }
+    });
+    syncAlertCount();
+}
+
+function syncAlertCount(){
+    const n=document.querySelectorAll('.alert-card:not(.removing)').length;
+    document.getElementById('active-alerts').textContent=n;
+    document.getElementById('alerts-count').textContent=n>0?`${n} ACTIVE`:'ALL CLEAR';
+    document.getElementById('threat-indicator').innerHTML=n>0
+        ?'<span class="dot amber"></span>THREATS DETECTED'
+        :'<span class="dot"></span>NO ACTIVE THREATS';
+    if(n===0){
+        setTimeout(()=>{
+            if(!document.querySelector('.alert-card:not(.removing)'))
+                document.getElementById('alerts').innerHTML=`<div class="no-alerts"><span class="icon">✓</span>NO THREATS DETECTED<br>ALL SYSTEMS SECURE</div>`;
+        },500);
+    }
+}
+
+// ── BLOCKED IPs BAR ──
+async function loadBlockedIPs(){
+    try{
+        const ips=await fetch('/blocked_ips').then(r=>r.json());
+        document.getElementById('blocked-count').textContent=ips.length;
+        const chips=document.getElementById('blocked-chips');
+        const noLabel=document.getElementById('no-blocked-label');
+        chips.innerHTML='';
+        if(ips.length===0){ noLabel.style.display=''; }
+        else {
+            noLabel.style.display='none';
+            ips.forEach(ip=>{
+                const c=document.createElement('div');
+                c.className='blocked-ip-chip';
+                c.innerHTML=`⛔ ${ip} <button class="chip-unblock" onclick="unblockIP('${ip}')" title="Remove block for this IP">✕ UNBLOCK</button>`;
+                chips.appendChild(c);
+            });
+        }
+    }catch(e){}
+}
+
+async function unblockIP(ip){
+    if(!confirm(`Remove block for IP ${ip}?\nThey will be able to access the system again.`)) return;
+    try{
+        const data=await fetch('/unblock_ip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip})}).then(r=>r.json());
+        if(data.success){ showToast(`✅ IP ${ip} UNBLOCKED`,'green'); loadBlockedIPs(); }
+    }catch(e){ showToast('⚠ UNBLOCK FAILED','red'); }
+}
+
+// ── LIVE POLLING ──
+async function fetchLogs(){
+    try{
+        const data=await fetch('/logs').then(r=>r.json());
+        const logList=document.getElementById('logs'); if(!logList) return;
+        logList.innerHTML='';
+        if(!data.length){ logList.innerHTML=`<div class="no-alerts"><span class="icon">✓</span>NO LOGS YET</div>`; }
+        data.slice().reverse().forEach(log=>{
+            const div=document.createElement('div');
+            div.className='log-row';
+            Object.entries(log).forEach(([k,v])=>div.dataset[k]=v);
+            div.onclick=function(){openLogModal(this);};
+            div.innerHTML=`<span class="timestamp">${log.timestamp}</span><span class="event">${log.event}</span><span><span class="sev sev-${log.severity}">${log.severity}</span></span><span class="src">${log.source}</span><span class="desc">${log.description}</span>`;
+            logList.appendChild(div);
+        });
+        document.getElementById('total-events').textContent =data.length;
+        document.getElementById('records-count').textContent=`${data.length} RECORDS — CLICK TO INSPECT`;
+        document.getElementById('high-severity').textContent=data.filter(l=>l.severity==='HIGH').length;
+        document.getElementById('clean-events').textContent =data.filter(l=>l.severity==='LOW').length;
+    }catch(e){}
+}
+
+async function fetchAlerts(){
+    try{
+        const data=await fetch('/alerts').then(r=>r.json());
+        const alertList=document.getElementById('alerts'); if(!alertList) return;
+        alertList.innerHTML='';
+        if(!data.length){ alertList.innerHTML=`<div class="no-alerts"><span class="icon">✓</span>NO THREATS DETECTED<br>ALL SYSTEMS SECURE</div>`; }
+        data.slice().reverse().forEach(a=>{
+            const div=document.createElement('div');
+            div.className='alert-card';
+            Object.entries(a).forEach(([k,v])=>div.dataset[k]=v);
+            div.onclick=function(){openAlertModal(this);};
+            div.innerHTML=`<div class="alert-top"><div class="alert-event"><span>🚨</span> ${a.event}</div><span class="alert-sev">${a.severity}</span></div><div class="alert-ts">${a.timestamp}</div><div class="alert-desc">${a.description}</div><div class="alert-source">SOURCE IP ADDRESS: ${a.source}</div><div class="click-hint">▸ CLICK TO VIEW DETAILS &amp; BLOCK</div>`;
+            alertList.appendChild(div);
+        });
+        document.getElementById('active-alerts').textContent=data.length;
+        document.getElementById('alerts-count').textContent =data.length>0?`${data.length} ACTIVE`:'ALL CLEAR';
+        document.getElementById('threat-indicator').innerHTML=data.length>0
+            ?'<span class="dot amber"></span>THREATS DETECTED'
+            :'<span class="dot"></span>NO ACTIVE THREATS';
+    }catch(e){}
+}
+
+// ── INIT ──
+loadBlockedIPs();
+setInterval(()=>{ fetchLogs(); fetchAlerts(); loadBlockedIPs(); },3000);
+</script>
+</body>
+</html>

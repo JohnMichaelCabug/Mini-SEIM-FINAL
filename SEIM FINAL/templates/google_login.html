@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - Google Accounts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Google Sans', 'Roboto', sans-serif;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            color: #202124;
+        }
+
+        /* ── TOP BAR ── */
+        .g-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 8px 24px;
+            gap: 12px;
+        }
+
+        .g-topbar a {
+            font-size: 13px;
+            color: #1a73e8;
+            text-decoration: none;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 500;
+        }
+
+        .g-topbar a:hover { text-decoration: underline; }
+
+        .g-topbar-btn {
+            background: #1a73e8;
+            color: #fff !important;
+            padding: 9px 24px;
+            border-radius: 4px;
+            font-size: 14px !important;
+            font-weight: 500 !important;
+            text-decoration: none !important;
+        }
+
+        .g-topbar-btn:hover {
+            background: #1765cc !important;
+            text-decoration: none !important;
+        }
+
+        /* ── MAIN CARD ── */
+        .g-main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .g-card {
+            width: 448px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 48px 40px 36px;
+            text-align: center;
+        }
+
+        /* ── GOOGLE LOGO SVG ── */
+        .g-logo {
+            margin-bottom: 24px;
+        }
+
+        /* ── TITLE ── */
+        .g-title {
+            font-family: 'Google Sans', sans-serif;
+            font-size: 24px;
+            font-weight: 400;
+            color: #202124;
+            margin-bottom: 8px;
+        }
+
+        .g-subtitle {
+            font-family: 'Roboto', sans-serif;
+            font-size: 16px;
+            color: #202124;
+            font-weight: 400;
+            margin-bottom: 24px;
+        }
+
+        /* ── ERROR BOX ── */
+        .g-error {
+            background: #fce8e6;
+            border: 1px solid #f5c6c2;
+            border-radius: 4px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #c5221f;
+            font-family: 'Roboto', sans-serif;
+            text-align: left;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .g-error svg { flex-shrink: 0; margin-top: 1px; }
+
+        /* ── BLOCKED BOX ── */
+        .g-blocked {
+            background: #fce8e6;
+            border: 1px solid #f5c6c2;
+            border-radius: 4px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #c5221f;
+            font-family: 'Roboto', sans-serif;
+            text-align: center;
+        }
+
+        .g-blocked .block-icon { font-size: 32px; margin-bottom: 8px; }
+        .g-blocked strong { display: block; font-size: 15px; margin-bottom: 4px; }
+
+        /* ── INPUT ── */
+        .g-field {
+            position: relative;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .g-field input {
+            width: 100%;
+            height: 56px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 14px 16px 0 16px;
+            font-size: 16px;
+            font-family: 'Roboto', sans-serif;
+            color: #202124;
+            outline: none;
+            background: transparent;
+            transition: border-color 0.15s;
+            caret-color: #1a73e8;
+        }
+
+        .g-field input:focus {
+            border-color: #1a73e8;
+            border-width: 2px;
+        }
+
+        .g-field input.error-field { border-color: #c5221f; }
+        .g-field input.error-field:focus { border-color: #c5221f; border-width: 2px; }
+
+        .g-field label {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            color: #5f6368;
+            font-family: 'Roboto', sans-serif;
+            pointer-events: none;
+            transition: all 0.15s ease;
+            background: #fff;
+            padding: 0 4px;
+        }
+
+        .g-field input:focus + label,
+        .g-field input:not(:placeholder-shown) + label {
+            top: 0;
+            font-size: 12px;
+            color: #1a73e8;
+        }
+
+        .g-field input.error-field:focus + label,
+        .g-field input.error-field:not(:placeholder-shown) + label {
+            color: #c5221f;
+        }
+
+        .g-field-error {
+            font-size: 12px;
+            color: #c5221f;
+            font-family: 'Roboto', sans-serif;
+            margin-top: 4px;
+            text-align: left;
+            display: none;
+        }
+
+        /* ── SHOW PASSWORD ── */
+        .g-show-pw {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #5f6368;
+            padding: 4px;
+        }
+
+        /* ── LINKS ── */
+        .g-link {
+            font-size: 14px;
+            color: #1a73e8;
+            text-decoration: none;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 500;
+        }
+
+        .g-link:hover { text-decoration: underline; }
+
+        .g-forgot { text-align: left; margin-bottom: 28px; }
+
+        /* ── BOTTOM ROW (Create account / Next) ── */
+        .g-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+
+        .g-btn-next {
+            background: #1a73e8;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 10px 24px;
+            font-size: 14px;
+            font-family: 'Google Sans', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, box-shadow 0.15s;
+            min-width: 90px;
+        }
+
+        .g-btn-next:hover { background: #1765cc; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .g-btn-next:active { background: #155bb5; }
+
+        /* ── DIVIDER ── */
+        .g-divider {
+            border: none;
+            border-top: 1px solid #e8eaed;
+            margin: 28px 0 20px;
+        }
+
+        /* ── FOOTER LINKS ── */
+        .g-card-footer {
+            font-size: 12px;
+            color: #5f6368;
+            font-family: 'Roboto', sans-serif;
+            text-align: center;
+        }
+
+        .g-card-footer a { color: #1a73e8; text-decoration: none; margin: 0 4px; }
+        .g-card-footer a:hover { text-decoration: underline; }
+
+        /* ── PAGE FOOTER ── */
+        .g-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            font-size: 12px;
+            color: #5f6368;
+            font-family: 'Roboto', sans-serif;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .g-footer a { color: #5f6368; text-decoration: none; margin: 0 12px; }
+        .g-footer a:hover { text-decoration: underline; }
+
+        .g-footer-links { display: flex; }
+
+        /* ── STEP 2 PASSWORD ── */
+        #step-password { display: none; }
+
+        /* ── USER CHIP (step 2) ── */
+        .g-user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #dadce0;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 14px;
+            font-family: 'Roboto', sans-serif;
+            color: #202124;
+            cursor: pointer;
+            margin-bottom: 24px;
+            transition: background 0.15s;
+        }
+
+        .g-user-chip:hover { background: #f8f9fa; }
+
+        .g-user-avatar {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: #5f6368;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* ── SIEM WATERMARK (invisible to fake user) ── */
+        .siem-watermark {
+            position: fixed;
+            bottom: 8px;
+            right: 8px;
+            font-size: 9px;
+            color: rgba(0,0,0,0.12);
+            font-family: monospace;
+            letter-spacing: 1px;
+            pointer-events: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="g-topbar">
+    <a href="#">Help</a>
+    <a href="#" class="g-topbar-btn">Create account</a>
+</div>
+
+<div class="g-main">
+    <div class="g-card">
+
+        <!-- Google Logo -->
+        <div class="g-logo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 92" width="120" height="40">
+                <path fill="#EA4335" d="M115.75 47.18c0 12.77-9.99 22.18-22.25 22.18s-22.25-9.41-22.25-22.18C71.25 34.32 81.24 25 93.5 25s22.25 9.32 22.25 22.18zm-9.74 0c0-7.98-5.79-13.44-12.51-13.44S80.99 39.2 80.99 47.18c0 7.9 5.79 13.44 12.51 13.44s12.51-5.55 12.51-13.44z"/>
+                <path fill="#FBBC05" d="M163.75 47.18c0 12.77-9.99 22.18-22.25 22.18s-22.25-9.41-22.25-22.18c0-12.85 9.99-22.18 22.25-22.18s22.25 9.32 22.25 22.18zm-9.74 0c0-7.98-5.79-13.44-12.51-13.44s-12.51 5.46-12.51 13.44c0 7.9 5.79 13.44 12.51 13.44s12.51-5.55 12.51-13.44z"/>
+                <path fill="#4285F4" d="M209.75 26.34v39.82c0 16.38-9.66 23.07-21.08 23.07-10.75 0-17.22-7.19-19.66-13.07l8.48-3.53c1.51 3.61 5.21 7.87 11.17 7.87 7.31 0 11.84-4.51 11.84-13v-3.19h-.34c-2.18 2.69-6.38 5.04-11.68 5.04-11.09 0-21.25-9.66-21.25-22.09 0-12.52 10.16-22.26 21.25-22.26 5.29 0 9.49 2.35 11.68 4.96h.34v-3.61h9.25zm-8.56 20.92c0-7.81-5.21-13.52-11.84-13.52-6.72 0-12.35 5.71-12.35 13.52 0 7.73 5.63 13.36 12.35 13.36 6.63 0 11.84-5.63 11.84-13.36z"/>
+                <path fill="#34A853" d="M225 3v65h-9.5V3h9.5z"/>
+                <path fill="#EA4335" d="M262.02 54.48l7.56 5.04c-2.44 3.61-8.32 9.83-18.48 9.83-12.6 0-22.01-9.74-22.01-22.18 0-13.19 9.49-22.18 20.92-22.18 11.51 0 17.14 9.16 18.98 14.11l1.01 2.52-29.65 12.28c2.27 4.45 5.8 6.72 10.75 6.72 4.96 0 8.4-2.44 10.92-6.14zm-23.27-7.98l19.82-8.23c-1.09-2.77-4.37-4.7-8.23-4.7-4.95 0-11.84 4.37-11.59 12.93z"/>
+                <path fill="#4285F4" d="M35.29 41.41V32h31.24c.31 1.64.47 3.58.47 5.68 0 7.06-1.93 15.79-8.15 22.01-6.05 6.3-13.78 9.66-24.02 9.66C16.32 69.35.36 53.89.36 35.53.36 17.17 16.32 1.71 34.83 1.71c10.5 0 17.98 4.12 23.6 9.49l-6.64 6.64c-4.03-3.78-9.49-6.72-16.97-6.72-13.86 0-24.7 11.17-24.7 25.03 0 13.86 10.84 25.03 24.7 25.03 8.99 0 14.11-3.61 17.39-6.89 2.66-2.66 4.41-6.46 5.1-11.65l-22.02.37z"/>
+            </svg>
+        </div>
+
+        {% if blocked %}
+        <!-- BLOCKED STATE -->
+        <div class="g-blocked">
+            <div class="block-icon">🚫</div>
+            <strong>Access Denied</strong>
+            Your IP address has been blocked due to suspicious activity. Contact your administrator.
+        </div>
+        {% else %}
+
+        <!-- STEP 1: EMAIL -->
+        <div id="step-email">
+            <h1 class="g-title">Sign in</h1>
+            <p class="g-subtitle">Use your Google Account</p>
+
+            {% if error %}
+            <div class="g-error">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#c5221f"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/google_login" autocomplete="off" id="google-form">
+                <input type="hidden" name="step" value="password" id="hidden-step">
+                <input type="hidden" name="username" id="hidden-username">
+
+                <div id="email-step-fields">
+                    <div class="g-field">
+                        <input type="email" id="email-input" name="email_display"
+                               placeholder=" " autocomplete="off" required>
+                        <label for="email-input">Email or phone</label>
+                        <div class="g-field-error" id="email-error">Enter a valid email or phone number.</div>
+                    </div>
+                </div>
+
+                <div id="password-step-fields" style="display:none;">
+                    <div class="g-user-chip" onclick="backToEmail()">
+                        <div class="g-user-avatar" id="avatar-letter">U</div>
+                        <span id="chip-email">user@gmail.com</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="#5f6368"><path d="M7 10l5 5 5-5z"/></svg>
+                    </div>
+
+                    <div class="g-field" style="position:relative;">
+                        <input type="password" id="password-input" name="password"
+                               placeholder=" " autocomplete="current-password">
+                        <label for="password-input">Enter your password</label>
+                        <button type="button" class="g-show-pw" onclick="togglePw()" tabindex="-1">
+                            <svg id="pw-eye" width="20" height="20" viewBox="0 0 24 24" fill="#5f6368">
+                                <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="g-forgot">
+                        <a href="#" class="g-link">Forgot password?</a>
+                    </div>
+                </div>
+
+                <div class="g-actions">
+                    <a href="#" class="g-link" id="create-link">Create account</a>
+                    <button type="button" class="g-btn-next" id="next-btn" onclick="handleNext()">Next</button>
+                </div>
+            </form>
+        </div>
+
+        {% endif %}
+
+        <hr class="g-divider">
+        <div class="g-card-footer">
+            <a href="#">English (United States)</a>
+        </div>
+    </div>
+</div>
+
+<footer class="g-footer">
+    <div>English (United States)</div>
+    <div class="g-footer-links">
+        <a href="#">Help</a>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+    </div>
+</footer>
+
+<div class="siem-watermark">SIEM//MONITORED</div>
+
+<script>
+    let currentStep = 'email';
+    let enteredEmail = '';
+
+    function handleNext() {
+        if (currentStep === 'email') {
+            const emailVal = document.getElementById('email-input').value.trim();
+            if (!emailVal) {
+                document.getElementById('email-error').style.display = 'block';
+                document.getElementById('email-input').classList.add('error-field');
+                return;
+            }
+            enteredEmail = emailVal;
+            document.getElementById('hidden-username').value = emailVal;
+
+            // Switch to password step
+            document.getElementById('email-step-fields').style.display = 'none';
+            document.getElementById('password-step-fields').style.display = 'block';
+            document.getElementById('chip-email').textContent = emailVal;
+            document.getElementById('avatar-letter').textContent = emailVal[0].toUpperCase();
+            document.getElementById('create-link').style.display = 'none';
+            document.getElementById('password-input').focus();
+            currentStep = 'password';
+        } else {
+            // Submit the form
+            document.getElementById('google-form').submit();
+        }
+    }
+
+    function backToEmail() {
+        document.getElementById('password-step-fields').style.display = 'none';
+        document.getElementById('email-step-fields').style.display = 'block';
+        document.getElementById('create-link').style.display = '';
+        document.getElementById('email-input').focus();
+        currentStep = 'email';
+    }
+
+    function togglePw() {
+        const pw  = document.getElementById('password-input');
+        const eye = document.getElementById('pw-eye');
+        if (pw.type === 'password') {
+            pw.type = 'text';
+            eye.innerHTML = '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>';
+        } else {
+            pw.type = 'password';
+            eye.innerHTML = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+        }
+    }
+
+    // Allow Enter key
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleNext();
+    });
+</script>
+</body>
+</html>
